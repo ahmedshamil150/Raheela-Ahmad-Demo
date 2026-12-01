@@ -813,10 +813,19 @@ to {opacity: 1;transform: translateY(0);}
         var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 8000);
         var fsOpts = { method: 'POST', body: fd };
         if (ctrl) fsOpts.signal = ctrl.signal;
+        // FormSubmit replies HTTP 200 even when it rejects a submission, so read
+        // the JSON success flag; a rejection must fall through to the email path.
         fetch('https://formsubmit.co/ajax/raheelaahmadcoach@gmail.com', fsOpts)
           .then(function (res) {
             clearTimeout(timer);
             if (!res.ok) throw new Error('server');
+            return res.text().then(function (t) {
+              var body = null;
+              try { body = JSON.parse(t); } catch (ignored) {}
+              if (!body || !(body.success === true || body.success === 'true')) {
+                throw new Error('rejected');
+              }
+            });
           })
           .catch(function () {
             clearTimeout(timer);

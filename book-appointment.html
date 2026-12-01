@@ -637,8 +637,10 @@ to {opacity: 1;transform: translateY(0);}
         }).then(function (res) { if (!res.ok) throw new Error('emailjs'); });
       }
 
-      // 1) Tell Raheelaa about the request. FormSubmit first; if their server is
-      // unreachable, send the same details by email instead so no booking is lost.
+      // 1) Tell Raheelaa about the request. FormSubmit answers with HTTP 200 even
+      // when it rejects a submission, so the JSON success flag - not the status
+      // code - decides whether the booking really went out. On any failure send
+      // the same details by email instead so no booking is lost.
       var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
       var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 8000);
       var fsOpts = { method: 'POST', body: fd };
@@ -647,6 +649,13 @@ to {opacity: 1;transform: translateY(0);}
         .then(function (res) {
           clearTimeout(timer);
           if (!res.ok) throw new Error('server');
+          return res.text().then(function (t) {
+            var body = null;
+            try { body = JSON.parse(t); } catch (ignored) {}
+            if (!body || !(body.success === true || body.success === 'true')) {
+              throw new Error('rejected');
+            }
+          });
         })
         .catch(function () {
           clearTimeout(timer);
