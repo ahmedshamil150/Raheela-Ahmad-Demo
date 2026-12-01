@@ -637,10 +637,8 @@ to {opacity: 1;transform: translateY(0);}
         }).then(function (res) { if (!res.ok) throw new Error('emailjs'); });
       }
 
-      // 1) Tell Raheelaa about the request. FormSubmit answers with HTTP 200 even
-      // when it rejects a submission, so the JSON success flag - not the status
-      // code - decides whether the booking really went out. On any failure send
-      // the same details by email instead so no booking is lost.
+      // FormSubmit answers with HTTP 200 even when it rejects a submission, so
+      // the JSON success flag - not the status code - decides whether it went out.
       var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
       var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 8000);
       var fsOpts = { method: 'POST', body: fd };
@@ -657,21 +655,8 @@ to {opacity: 1;transform: translateY(0);}
             }
           });
         })
-        .catch(function () {
-          clearTimeout(timer);
-          return emailjsSend({
-            to_email: 'raheelaahmadcoach@gmail.com',
-            email: fd.get('email'),
-            name: fd.get('name'),
-            service: fd.get('service'),
-            session_format: fd.get('location'),
-            message: (fd.get('message') || '') + (fd.get('phone') ? ' | Phone: ' + fd.get('phone') : ''),
-            time: new Date().toLocaleString(),
-            subject: 'New Appointment Request - Raheelaa Ahmad Website'
-          });
-        })
         .then(function () {
-          // 2) Auto-reply to the visitor (best effort - never blocks the booking)
+          // Send the auto-reply only after FormSubmit accepts the request.
           var reply = emailjsSend({
             to_email: fd.get('email'),
             email: fd.get('email'),
@@ -689,7 +674,7 @@ to {opacity: 1;transform: translateY(0);}
           window.location.href = 'thank-you.html';
         })
         .catch(function () {
-          // Everything failed - stay on the page and offer a direct email instead
+          clearTimeout(timer);
           if (btn) { btn.disabled = false; btn.textContent = label; }
           var mailBody = [
             'Name: ' + (fd.get('name') || ''),
